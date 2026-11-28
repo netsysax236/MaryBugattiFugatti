@@ -1,4 +1,4 @@
-# Mary-OS — a local invitation
+# Mary-OS — an invitation web app
 
 A small, self-contained website that hosts an "OS container" style desktop in the browser. It's built around an invitation with four paths: magnet fishing, reverse-engineering gadgets, reverse-engineering software, or one wish.
 
@@ -10,9 +10,15 @@ Requires Node.js (no dependencies).
 npm start
 ```
 
-Then open **http://127.0.0.1:8080**.
+The server binds to `0.0.0.0:8080` by default, so it is reachable from your own machine and from other devices on the same network. Open **http://localhost:8080** locally, or **http://<your-ip>:8080** from another device.
 
-Optional: give it a local domain name by adding a line to your hosts file, then visiting `http://mary.local:8080`:
+To restrict it to this machine only:
+
+```bash
+HOST=127.0.0.1 npm start
+```
+
+Optional: give it a domain name on your own machine by adding a line to your hosts file, then visiting `http://mary.local:8080`:
 
 - Windows: `C:\Windows\System32\drivers\etc\hosts`
 - macOS/Linux: `/etc/hosts`
@@ -21,7 +27,34 @@ Optional: give it a local domain name by adding a line to your hosts file, then 
 127.0.0.1  mary.local
 ```
 
-To allow other devices on your own LAN, run `HOST=0.0.0.0 npm start` and visit `http://<your-ip>:8080`. It is still a plain HTTP local demo, not a public service.
+`GET /health` returns `{"status":"ok"}` for uptime checks.
+
+## Serving it globally
+
+The Node server serves static files only — no accounts, no writes, no data collected server-side. All app state stays in each visitor's browser. To put it on the public internet:
+
+1. Run it on a host with a public IP, with port 8080 open in its firewall/security group.
+2. Put HTTPS in front of it. The server supports TLS directly if you set `TLS_KEY` and `TLS_CERT` to a PEM key and certificate:
+
+   ```bash
+   TLS_KEY=/path/to/key.pem TLS_CERT=/path/to/cert.pem npm start
+   ```
+
+   The simpler option is a TLS reverse proxy such as Caddy or nginx, which also handles certificate renewal:
+
+   ```text
+   mary.example.com {
+     reverse_proxy 127.0.0.1:8080
+   }
+   ```
+
+   With a reverse proxy, run the Node server bound to loopback (`HOST=127.0.0.1`) so it is only reachable through the proxy.
+
+3. For a home machine without port forwarding, a tunnel such as Cloudflare Tunnel or ngrok can expose it without opening inbound ports.
+
+The server sends `nosniff`, `X-Frame-Options`, a restrictive Content-Security-Policy, and other hardening headers. It accepts only `GET` and `HEAD`, blocks path traversal, and disables caching.
+
+**Note on Mesh Chat:** it uses `BroadcastChannel`, which only connects tabs on the same device. Making the site public does not turn it into a cross-device chat; that would need a WebSocket backend and its own moderation rules. The APK reads its files from local storage and is unaffected by this server.
 
 ## What's in the simulated OS
 
