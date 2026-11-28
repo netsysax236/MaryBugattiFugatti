@@ -1,0 +1,9 @@
+{
+  "name": "mary-invite-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A locally hosted, themed invitation with a simulated desktop OS and local-only mesh chat.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
